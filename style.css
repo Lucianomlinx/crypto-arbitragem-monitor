@@ -1,0 +1,46 @@
+/* --- ESTILOS NEON PROFISSIONAIS @MLINX --- */
+
+/* Fundo preto sólido para destaque total dos elementos neon */
+body {
+    background-color: black;
+}
+
+/* Efeito Neon Azul (Títulos e Dashboard principal) */
+.neon-text-blue {
+    color: #3b82f6;
+    text-shadow: 0 0 15px rgba(59, 130, 246, 0.9);
+}
+
+/* Efeito Neon Roxo (Cards de Estratégia de Futuros) */
+.neon-text-purple {
+    color: #a855f7;
+    text-shadow: 0 0 15px rgba(168, 85, 247, 0.9);
+}
+
+/* Efeito Neon Verde (Indicador de Entrada Lucrativa) */
+.neon-text-green {
+    color: #4ade80;
+    text-shadow: 0 0 12px rgba(74, 222, 128, 1);
+}
+
+/* Efeito Neon Vermelho (Alertas de Erro e Saída de Posição) */
+.neon-text-red {
+    color: #f87171;
+    text-shadow: 0 0 12px rgba(248, 113, 113, 1);
+}
+
+/* Efeito de Vidro (Frosted Glass) para profundidade nos cards */
+.backdrop-blur-sm {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px); /* Suporte para Safari */
+}
+
+/* Animação do Loading Radar (📡) */
+.spin-slow {
+    animation: spin 3s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}

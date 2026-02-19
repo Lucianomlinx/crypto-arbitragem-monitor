@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+    <title>Dashboard Crypto v1.0 | @MLINX</title>
+</head>
+<body class="bg-black text-gray-200 min-h-screen p-8 font-sans">
+    <div class="max-w-5xl mx-auto">
+        
+        <header class="relative mb-16 text-center border-b border-gray-800 pb-6">
+            <h1 class="text-4xl font-extrabold tracking-tight text-blue-500 neon-text-blue inline-block">
+                🚀Arbitrage Analyzer
+            </h1>
+            <span class="text-gray-500 font-mono text-sm absolute right-0 top-4 tracking-widest">@MLINX</span>
+        </header>
+
+        <div class="flex gap-4 mb-16 justify-center">
+            <input id="coinInput" type="text" placeholder="Digite a moeda (ex: BTC)..." 
+                   class="w-full max-w-lg bg-gray-900 border-2 border-gray-800 text-xl p-4 rounded-xl focus:outline-none focus:border-blue-500 focus:neon-text-blue transition-all text-center tracking-wider placeholder-gray-600">
+            <button onclick="startMonitor()" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-10 rounded-xl font-bold text-lg transition-all duration-300 shadow-lg hover:shadow-blue-500/50">
+                MONITORAR
+            </button>
+        </div>
+
+        <div id="loading-container" class="hidden flex flex-col justify-center items-center py-20 space-y-6">
+            <div class="relative flex justify-center items-center">
+                <div class="absolute animate-ping inline-flex h-20 w-20 rounded-full bg-blue-400 opacity-20"></div>
+                <div class="relative inline-flex rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-500 spin-slow"></div>
+                <span class="absolute text-2xl">📡</span>
+            </div>
+            <h2 class="text-2xl text-blue-400 neon-text-blue font-bold tracking-widest animate-pulse">SINCRONIZANDO MERCADOS...</h2>
+        </div>
+        <div id="active-coin-container" class="hidden flex justify-center mb-8">
+            <div class="bg-blue-900/20 border border-blue-500 px-6 py-2 rounded-full flex items-center gap-3 shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+            <span class="relative flex h-3 w-3">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+            </span>
+            <span class="text-gray-400 font-mono text-sm tracking-widest uppercase">Monitorando agora:</span>
+            <span id="active-coin-name" class="text-blue-400 neon-text-blue font-black text-xl tracking-tighter">---</span>
+        </div>
+    </div>
+        <div id="error-container" class="hidden max-w-lg mx-auto mb-10 p-6 bg-red-950/20 border-2 border-red-600 rounded-2xl text-center shadow-[0_0_20px_rgba(220,38,38,0.5)]">
+            <span class="text-4xl block mb-2">⚠️</span>
+            <h3 id="error-title" class="text-red-500 font-bold text-xl uppercase tracking-widest neon-text-red mb-2">ERRO DE SINCRONIZAÇÃO</h3>
+            <p id="error-message" class="text-gray-300 font-mono"></p>
+        </div>
+
+        <div id="dashboard" class="grid grid-cols-1 md:grid-cols-2 gap-10 hidden">
+            <div class="bg-gray-950/50 p-8 rounded-3xl border-2 border-gray-800 shadow-2xl backdrop-blur-sm">
+                <h3 class="text-blue-400 neon-text-blue font-extrabold mb-8 flex items-center text-2xl tracking-wide">
+                    📉 SPOT vs SHORT
+                </h3>
+                <div id="spotShortContent" class="space-y-6"></div>
+            </div>
+
+            <div class="bg-gray-950/50 p-8 rounded-3xl border-2 border-gray-800 shadow-2xl backdrop-blur-sm">
+                <h3 class="text-purple-400 neon-text-purple font-extrabold mb-8 flex items-center text-2xl tracking-wide">
+                    📉 LONG vs SHORT (FUT)
+                </h3>
+                <div id="futContent" class="space-y-6"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
