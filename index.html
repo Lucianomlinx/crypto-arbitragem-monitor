@@ -1,72 +1,168 @@
 <!DOCTYPE html>
-<html lang="pt-br" class="dark">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="description" content="Monitor público de arbitragem entre MEXC e BingX em modo dry-run.">
     <link rel="stylesheet" href="style.css">
-    <title>Dashboard Crypto v1.0 | @MLINX</title>
+    <title>Monitor de Arbitragem | MEXC × BingX</title>
 </head>
-<body class="bg-black text-gray-200 min-h-screen p-8 font-sans">
-    <div class="max-w-5xl mx-auto">
-        
-        <header class="relative mb-16 text-center border-b border-gray-800 pb-6">
-            <h1 class="text-4xl font-extrabold tracking-tight text-blue-500 neon-text-blue inline-block">
-                🚀Arbitrage Analyzer
-            </h1>
-            <span class="text-gray-500 font-mono text-sm absolute right-0 top-4 tracking-widest">@MLINX</span>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="Início do monitor">
+                <span class="brand-mark" aria-hidden="true">A/</span>
+                <span class="brand-copy">
+                    <strong>ARBITRAGE</strong>
+                    <small>MONITOR · @MLINX</small>
+                </span>
+            </a>
+            <div class="topbar-meta">
+                <span class="venue-label">MEXC <span>×</span> BINGX</span>
+                <span class="badge badge-dry">DRY-RUN</span>
+            </div>
         </header>
 
-        <div class="flex gap-4 mb-16 justify-center">
-            <input id="coinInput" type="text" placeholder="Digite a moeda (ex: BTC)..." 
-                   class="w-full max-w-lg bg-gray-900 border-2 border-gray-800 text-xl p-4 rounded-xl focus:outline-none focus:border-blue-500 focus:neon-text-blue transition-all text-center tracking-wider placeholder-gray-600">
-            <button onclick="startMonitor()" 
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-10 rounded-xl font-bold text-lg transition-all duration-300 shadow-lg hover:shadow-blue-500/50">
-                MONITORAR
-            </button>
-        </div>
+        <main>
+            <section class="hero">
+                <div class="hero-copy">
+                    <p class="eyebrow">MONITORAMENTO PÚBLICO</p>
+                    <h1>Operações com contexto,<br><span>sem execução automática.</span></h1>
+                    <p>Acompanhe spreads, persistência e latência entre as exchanges antes de qualquer decisão manual.</p>
+                </div>
+                <div class="hero-rule" aria-label="Critérios da estratégia">
+                    <div><strong>5%</strong><span>spread bruto mínimo</span></div>
+                    <div><strong>2s</strong><span>persistência mínima</span></div>
+                </div>
+            </section>
 
-        <div id="loading-container" class="hidden flex flex-col justify-center items-center py-20 space-y-6">
-            <div class="relative flex justify-center items-center">
-                <div class="absolute animate-ping inline-flex h-20 w-20 rounded-full bg-blue-400 opacity-20"></div>
-                <div class="relative inline-flex rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-500 spin-slow"></div>
-                <span class="absolute text-2xl">📡</span>
+            <section class="control-panel" aria-label="Controle do monitoramento">
+                <div class="control-field">
+                    <label for="coinInput">Moeda/base</label>
+                    <div class="input-shell">
+                        <span class="input-prefix" aria-hidden="true">#</span>
+                        <input id="coinInput" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+                               placeholder="Ex.: BTC" aria-describedby="coinHint">
+                    </div>
+                </div>
+                <div class="control-actions">
+                    <button id="startButton" class="btn btn-primary" type="button" onclick="startMonitor()">
+                        Monitorar <span aria-hidden="true">→</span>
+                    </button>
+                    <button id="pauseButton" class="btn btn-secondary" type="button" onclick="toggleMonitoramento()" disabled>
+                        Pausar
+                    </button>
+                    <button id="refreshButton" class="btn btn-ghost" type="button" onclick="refreshNow()" disabled>
+                        Atualizar
+                    </button>
+                </div>
+                <p id="coinHint" class="control-hint">Leitura pública · nenhuma API key · nenhuma ordem enviada</p>
+            </section>
+
+            <div id="loading-container" class="loading-state hidden" role="status" aria-live="polite">
+                <span class="spinner" aria-hidden="true"></span>
+                <div><strong>Coletando cotações</strong><small>Consultando MEXC e BingX...</small></div>
             </div>
-            <h2 class="text-2xl text-blue-400 neon-text-blue font-bold tracking-widest animate-pulse">SINCRONIZANDO MERCADOS...</h2>
-        </div>
-        <div id="active-coin-container" class="hidden flex justify-center mb-8">
-            <div class="bg-blue-900/20 border border-blue-500 px-6 py-2 rounded-full flex items-center gap-3 shadow-[0_0_15px_rgba(59,130,246,0.3)]">
-            <span class="relative flex h-3 w-3">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
-            </span>
-            <span class="text-gray-400 font-mono text-sm tracking-widest uppercase">Monitorando agora:</span>
-            <span id="active-coin-name" class="text-blue-400 neon-text-blue font-black text-xl tracking-tighter">---</span>
-        </div>
+
+            <section id="active-coin-container" class="active-strip hidden" aria-live="polite">
+                <div class="active-pair">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span class="active-label">MONITORANDO</span>
+                    <strong id="active-coin-name">---</strong>
+                </div>
+                <div class="active-meta">
+                    <span id="monitor-status" data-tone="neutral">Atualizando</span>
+                    <span id="last-update">—</span>
+                </div>
+            </section>
+
+            <div id="error-container" class="alert alert-error hidden" role="alert">
+                <div>
+                    <strong>Não foi possível atualizar</strong>
+                    <p id="error-message"></p>
+                </div>
+                <button class="btn btn-small" type="button" onclick="startMonitor()">Tentar novamente</button>
+            </div>
+            <p id="partial-errors" class="alert alert-warning hidden"></p>
+
+            <section id="dashboard" class="dashboard hidden">
+                <div class="summary-grid" aria-label="Resumo das leituras">
+                    <article class="summary-card">
+                        <span>Maior spread bruto</span>
+                        <strong id="summarySpread">—</strong>
+                        <small>antes de custos</small>
+                    </article>
+                    <article class="summary-card">
+                        <span>Sinais persistentes</span>
+                        <strong id="summarySignals">0 / 0</strong>
+                        <small>rotas ativas agora</small>
+                    </article>
+                    <article class="summary-card">
+                        <span>Maior latência</span>
+                        <strong id="summaryLatency">—</strong>
+                        <small>entre as legs</small>
+                    </article>
+                    <article class="summary-card">
+                        <span>Última leitura</span>
+                        <strong id="summaryUpdated">—</strong>
+                        <small>horário local</small>
+                    </article>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">ROTEAMENTO</p>
+                        <h2>Operações monitoradas</h2>
+                    </div>
+                    <span class="section-note">Ask de compra · Bid de venda</span>
+                </div>
+
+                <div class="operation-stack">
+                    <article class="operation-panel">
+                        <header class="operation-header">
+                            <div class="operation-title">
+                                <span class="operation-index">01</span>
+                                <div><h3>Futuros × Futuros</h3><p>Compra e venda de contratos entre exchanges.</p></div>
+                            </div>
+                            <span class="operation-tag">2 rotas</span>
+                        </header>
+                        <div class="route-columns">
+                            <section class="route-column">
+                                <h4><span class="exchange-dot bingx" aria-hidden="true"></span>BingX <span>→</span> MEXC</h4>
+                                <div id="futuresBingxContent" class="route-list"></div>
+                            </section>
+                            <section class="route-column">
+                                <h4><span class="exchange-dot mexc" aria-hidden="true"></span>MEXC <span>→</span> BingX</h4>
+                                <div id="futuresMexcContent" class="route-list"></div>
+                            </section>
+                        </div>
+                    </article>
+
+                    <article class="operation-panel">
+                        <header class="operation-header">
+                            <div class="operation-title">
+                                <span class="operation-index">02</span>
+                                <div><h3>Spot → Futuros</h3><p>Compra no Spot e venda no Futuros, com direção fixa.</p></div>
+                            </div>
+                            <span class="operation-tag">2 alocações</span>
+                        </header>
+                        <div id="spotFuturesContent" class="route-list route-list-wide"></div>
+                    </article>
+                </div>
+            </section>
+
+            <aside class="notice">
+                <strong>Como ler os sinais</strong>
+                <p>Spread bruto e persistência não garantam lucro. Antes de qualquer decisão, revise taxas, slippage, funding, liquidez, contract size e latência. A execução permanece bloqueada.</p>
+            </aside>
+        </main>
+
+        <footer class="footer">
+            <span>Dados públicos · sem API keys</span>
+            <span>Revisão manual obrigatória</span>
+        </footer>
     </div>
-        <div id="error-container" class="hidden max-w-lg mx-auto mb-10 p-6 bg-red-950/20 border-2 border-red-600 rounded-2xl text-center shadow-[0_0_20px_rgba(220,38,38,0.5)]">
-            <span class="text-4xl block mb-2">⚠️</span>
-            <h3 id="error-title" class="text-red-500 font-bold text-xl uppercase tracking-widest neon-text-red mb-2">ERRO DE SINCRONIZAÇÃO</h3>
-            <p id="error-message" class="text-gray-300 font-mono"></p>
-        </div>
-
-        <div id="dashboard" class="grid grid-cols-1 md:grid-cols-2 gap-10 hidden">
-            <div class="bg-gray-950/50 p-8 rounded-3xl border-2 border-gray-800 shadow-2xl backdrop-blur-sm">
-                <h3 class="text-blue-400 neon-text-blue font-extrabold mb-8 flex items-center text-2xl tracking-wide">
-                    📉 SPOT vs SHORT
-                </h3>
-                <div id="spotShortContent" class="space-y-6"></div>
-            </div>
-
-            <div class="bg-gray-950/50 p-8 rounded-3xl border-2 border-gray-800 shadow-2xl backdrop-blur-sm">
-                <h3 class="text-purple-400 neon-text-purple font-extrabold mb-8 flex items-center text-2xl tracking-wide">
-                    📉 LONG vs SHORT (FUT)
-                </h3>
-                <div id="futContent" class="space-y-6"></div>
-            </div>
-        </div>
-    </div>
-
+    <noscript><p class="noscript">Ative o JavaScript para usar o monitor.</p></noscript>
     <script src="script.js"></script>
 </body>
 </html>
