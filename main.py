@@ -1,103 +1,95 @@
-import ccxt
+from __future__ import annotations
+
+import argparse
 import time
-import os
+from typing import Any
 
-def limpar_tela():
-    # Limpa o terminal dependendo do sistema operacional
-    os.system('cls' if os.name == 'nt' else 'clear')
+from arbitrage.limits import RateLimitError
+from arbitrage.monitor import ArbitrageMonitor
+from arbitrage.operations import SUPPORTED_OPERATIONS
 
-def monitorar_arbitragem():
-    # Configurações de rede para estabilidade do software
-    configuracao = {'enableRateLimit': True, 'timeout': 2000}
-    corretora_bingx = ccxt.bingx(configuracao)
-    corretora_mexc = ccxt.mexc(configuracao)
 
-    while True:
-        # Interface de entrada amigável
-        moeda = input("\n🔍 Qual moeda deseja monitorar? (ou 'sair'): ").upper().strip()
-        if moeda == 'SAIR': break
-        
-        par_a_vista = f"{moeda}/USDT"      # Mercado Spot
-        par_futuros = f"{moeda}/USDT:USDT" # Mercado de Futuros
-        
-        sucesso_conexao = False
-        # Resiliência: 3 tentativas automáticas antes de reportar falha
-        for tentativa in range(1, 4):
+def _print_snapshot(snapshot: dict[str, Any]) -> None:
+    print("=" * 88)
+    print(
+        f"🚀 MONITOR OFFICIAL | {snapshot['moeda']}/USDT | "
+        f"{snapshot['generated_at']} | MODO DRY-RUN"
+    )
+    print("=" * 88)
+    for operation in SUPPORTED_OPERATIONS:
+        group = snapshot["operations"][operation]
+        print(f"\n📊 {group['label']}")
+        if not group["available"]:
+            print("   Aguardando todas as legs necessárias; persistência reiniciada.")
+        for route in group["routes"]:
+            direction = (
+                f"{route['buy_exchange'].upper()} {route['buy_market']}  →  "
+                f"{route['sell_exchange'].upper()} {route['sell_market']}"
+            )
+            status = "PERSISTENTE" if route["active"] else route["status"]
+            print(
+                f"   {direction}\n"
+                f"      spread bruto: {route['gross_spread_pct']:.3f}% | "
+                f"persistência: {route['persistent_seconds']:.1f}s/"
+                f"{route['required_persistence_seconds']:.1f}s | {status}"
+            )
+            print(
+                f"      latência: {route['latency_ms']} ms | "
+                f"líquido modelado: {route['net_spread_pct']} | "
+                f"ordem real: BLOQUEADA"
+            )
+            if route["active"]:
+                print("      ⚠ Sinal para revisão, não garantia de lucro nem ordem automática.")
+    if snapshot.get("errors"):
+        print("\n⚠ Falhas parciais:")
+        for error in snapshot["errors"]:
+            print(f"   - {error.get('exchange')} {error.get('market')}: {error.get('message')}")
+    print("\nCtrl+C para trocar de moeda; nenhuma ordem real é enviada.\n")
+
+
+def monitorar_arbitragem(moeda_inicial: str | None = None, once: bool = False) -> None:
+    monitor = ArbitrageMonitor()
+    moeda = moeda_inicial
+    try:
+        if moeda is None:
+            moeda = input("\n🔍 Moeda/base (ex.: BTC) ou 'sair': ").upper().strip()
+        while moeda and moeda.upper() != "SAIR":
             try:
-                print(f"📡 Tentativa {tentativa}/3: Sincronizando mercados para {moeda}...")
-                corretora_bingx.fetch_ticker(par_a_vista)
-                corretora_mexc.fetch_ticker(par_a_vista)
-                sucesso_conexao = True
-                break 
-            except Exception:
-                if tentativa < 3:
-                    print(f"🔄 Falha na sincronização. Tentando novamente em 2s...")
-                    time.sleep(2)
-                else:
-                    print(f"\n❌ MOEDA NÃO LOCALIZADA!")
-                    print(f"O par {moeda} não foi encontrado simultaneamente na BINGX e MEXC.")
-        
-        if not sucesso_conexao: continue
+                snapshot = monitor.snapshot(moeda)
+                _print_snapshot(snapshot)
+                if once:
+                    break
+                time.sleep(2)
+            except RateLimitError as exc:
+                print(f"\n⏳ Limite atingido. Esperando {exc.retry_after:.1f}s: {exc}")
+                if once:
+                    break
+                time.sleep(exc.retry_after)
+            except KeyboardInterrupt:
+                print("\nTroca de moeda ou Ctrl+C para sair.")
+                if once:
+                    break
+                moeda = input("🔍 Nova moeda/base (ou 'sair'): ").upper().strip()
+                if moeda.upper() == "SAIR":
+                    break
+                # Reinicia o ciclo sem manter uma janela do par anterior.
+                monitor.tracker.invalidate(base=moeda)
+            except Exception as exc:
+                print(f"\n❌ Falha no monitoramento: {exc}")
+                if once:
+                    break
+                time.sleep(2)
+    finally:
+        monitor.close()
 
-        try:
-            while True:
-                # Coleta de preços em tempo real (Livro de Ordens)
-                # ask = preço para COMPRAR | bid = preço para VENDER
-                dados_bingx_spot = corretora_bingx.fetch_ticker(par_a_vista)
-                dados_bingx_fut  = corretora_bingx.fetch_ticker(par_futuros)
-                dados_mexc_spot  = corretora_mexc.fetch_ticker(par_a_vista)
-                dados_mexc_fut   = corretora_mexc.fetch_ticker(par_futuros)
 
-                # Função interna para calcular a diferença percentual (Spread)
-                def calcular_spread(preco_compra, preco_venda): 
-                    return ((preco_venda / preco_compra) - 1) * 100
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Monitor oficial MEXC/BingX (dry-run)")
+    parser.add_argument("--moeda", help="Moeda/base, por exemplo BTC")
+    parser.add_argument("--once", action="store_true", help="Faz uma única leitura")
+    args = parser.parse_args()
+    monitorar_arbitragem(args.moeda, args.once)
 
-                limpar_tela()
-                print("="*75)
-                print(f" 🚀 MONITOR PRO | {moeda} | {time.strftime('%H:%M:%S')} | @MLINX")
-                print("="*75)
-
-                # --- ESTRATÉGIA 1: COMPRA À VISTA (SPOT) vs VENDA EM FUTUROS (SHORT) ---
-                print(f"\n💎 [ ESTRATÉGIA: SPOT vs SHORT ]")
-                
-                # Opção A: Compra Spot na BingX e Vende Futuros na MEXC
-                entrada_1A = calcular_spread(dados_bingx_spot['ask'], dados_mexc_fut['bid'])
-                saida_est_1A = calcular_spread(dados_mexc_fut['ask'], dados_bingx_spot['bid']) 
-                print(f" 🟢 Ent: Spot(BN)/Fut(MX): {entrada_1A:>7.3f}% | 🔴 Saída Est: {saida_est_1A:>7.3f}%")
-
-                # Opção B: Compra Spot na MEXC e Vende Futuros na BingX
-                entrada_1B = calcular_spread(dados_mexc_spot['ask'], dados_bingx_fut['bid'])
-                saida_est_1B = calcular_spread(dados_bingx_fut['ask'], dados_mexc_spot['bid'])
-                print(f" 🟢 Ent: Spot(MX)/Fut(BN): {entrada_1B:>7.3f}% | 🔴 Saída Est: {saida_est_1B:>7.3f}%")
-
-                # --- ESTRATÉGIA 2: LONG EM FUTUROS vs SHORT EM FUTUROS (ARBITRAGEM DE TAXAS) ---
-                print(f"\n📉 [ ESTRATÉGIA: LONG (FUT) vs SHORT (FUT) ]")
-                
-                # Opção A: Compra Futuros BingX e Vende Futuros MEXC
-                entrada_2A = calcular_spread(dados_bingx_fut['ask'], dados_mexc_fut['bid'])
-                saida_est_2A = calcular_spread(dados_mexc_fut['ask'], dados_bingx_fut['bid'])
-                print(f" 🟢 Ent: Fut(BN) / Fut(MX): {entrada_2A:>7.3f}% | 🔴 Saída Est: {saida_est_2A:>7.3f}%")
-
-                # Opção B: Compra Futuros MEXC e Vende Futuros BingX
-                entrada_2B = calcular_spread(dados_mexc_fut['ask'], dados_bingx_fut['bid'])
-                saida_est_2B = calcular_spread(dados_bingx_fut['ask'], dados_mexc_fut['bid'])
-                print(f" 🟢 Ent: Fut(MX) / Fut(BN): {entrada_2B:>7.3f}% | 🔴 Saída Est: {saida_est_2B:>7.3f}%")
-
-                print(f"\n" + "-"*75)
-                # Max() encontra o maior valor entre todas as entradas calculadas
-                maior_entrada = max(entrada_1A, entrada_1B, entrada_2A, entrada_2B)
-                print(f"🏆 MAIOR SPREAD DE ENTRADA: {maior_entrada:.3f}%")
-
-                if maior_entrada > 0.15:
-                    print("🔥 OPORTUNIDADE IDENTIFICADA: Analise a liquidez para execução.")
-
-                print("\n(Ctrl+C para monitorar outra moeda)")
-                time.sleep(1)
-                
-        except KeyboardInterrupt:
-            # Captura o Ctrl+C para permitir que o usuário troque de moeda sem fechar o programa
-            print(f"\nSaindo do monitoramento de {moeda}...")
-            continue
 
 if __name__ == "__main__":
-    monitorar_arbitragem()
+    main()
